@@ -69,7 +69,7 @@ wget "https://raw.githubusercontent.com/Midd98/xtream-install/master/fix/servers
 ## New Functions.php
 
 ```bash
-wget "https://raw.githubusercontent.com/Midd98/xtream-install/refs/heads/main/fix/wwwdir/includes/functions.php" -O /tmp/functions.php -o /dev/null; sudo rm -rf /home/xtreamcodes/iptv_xtream_codes/wwwdir/includes/functions.php; sudo cp /tmp/functions.php /home/xtreamcodes/iptv_xtream_codes/wwwdir/includes/;sudo chown xtreamcodes:xtreamcodes /home/xtreamcodes/iptv_xtream_codes/wwwdir/includes/functions.php; sudo chmod 777 /home/xtreamcodes/iptv_xtream_codes/wwwdir/includes/functions.php; rm /tmp/functions.php
+wget "https://raw.githubusercontent.com/Midd98/xtream-install/refs/heads/main/fix/wwwdir/includes/functions.php" -O /tmp/functions.php -o /dev/null; sudo rm -rf /home/xtreamcodes/iptv_xtream_codes/wwwdir/includes/functions.php; sudo cp /tmp/functions.php /home/xtreamcodes/iptv_xtream_codes/wwwdir/includes/;sudo chown xtreamcodes:xtreamcodes /home/xtreamcodes/iptv_xtream_codes/wwwdir/includes/functions.php; sudo chmod 644 /home/xtreamcodes/iptv_xtream_codes/wwwdir/includes/functions.php; rm /tmp/functions.php
 ```
 
 ## Error installing LoadBalancer
