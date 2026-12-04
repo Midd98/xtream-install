@@ -155,18 +155,26 @@ function b66dac37e77D0B4B60e2De1e5e4FA184($ba85d77d367dcebfcc2a3db9e83bb581, $ea
 function mdd_hardware_info(){
     // CPU hardware
     $cpu_cores = (int) shell_exec(
-        "lscpu -p=CORE,SOCKET | grep -v '^#' | sort -u | wc -l"
+        "lscpu -p=CORE,SOCKET 2>/dev/null | grep -v '^#' | sort -u | wc -l"
     );
 
     $threads = (int) shell_exec(
-        "lscpu -p=CPU | grep -v '^#' | wc -l"
+        "lscpu -p=CPU 2>/dev/null | grep -v '^#' | wc -l"
     );
 
+    // Sin lscpu (o salida vacía): caer a /proc/cpuinfo y nunca devolver 0
+    if ($threads < 1) {
+        $threads = max(1, (int) shell_exec("grep -c '^processor' /proc/cpuinfo 2>/dev/null"));
+    }
+    if ($cpu_cores < 1) {
+        $cpu_cores = $threads;
+    }
+
     // CPU usage - primera muestra
-    $cpu_stat1 = preg_split(
+    $cpu_stat1 = array_pad(preg_split(
         '/\s+/',
-        trim(shell_exec("head -n 1 /proc/stat"))
-    );
+        trim((string) shell_exec("head -n 1 /proc/stat 2>/dev/null"))
+    ), 6, 0);
 
     $cpu_total1 = array_sum(array_slice($cpu_stat1, 1));
     $cpu_idle1 = (int)$cpu_stat1[4] + (int)$cpu_stat1[5];
@@ -174,29 +182,36 @@ function mdd_hardware_info(){
 
     $network_interface = a78BF8D35765BE2408C50712cE7a43Ad::$StreamingServers[SERVER_ID]['network_interface'];
     $bytes_sent = $bytes_received = $network_interface_speed = NULL;
-    if (!empty($network_interface)) {
-        $network_interface_speed = file_get_contents('/sys/class/net/' . $network_interface . '/speed');
-        $network_interface_tx1 = trim(file_get_contents('/sys/class/net/' . $network_interface . '/statistics/tx_bytes'));
-        $network_interface_rx1 = trim(file_get_contents('/sys/class/net/' . $network_interface . '/statistics/rx_bytes'));
+    // Solo medir si la interfaz existe de verdad en este servidor
+    $network_stats_dir = '/sys/class/net/' . $network_interface . '/statistics/';
+    $has_network_interface = !empty($network_interface)
+        && is_readable($network_stats_dir . 'tx_bytes')
+        && is_readable($network_stats_dir . 'rx_bytes');
+
+    if ($has_network_interface) {
+        // En interfaces virtuales (virtio, bond, veth) leer speed falla o da -1
+        $network_interface_speed = (int) trim((string) @file_get_contents('/sys/class/net/' . $network_interface . '/speed'));
+        $network_interface_tx1 = (float) trim(file_get_contents($network_stats_dir . 'tx_bytes'));
+        $network_interface_rx1 = (float) trim(file_get_contents($network_stats_dir . 'rx_bytes'));
     }
 
     /******************************************* */
     sleep(1);
     /******************************************* */
 
-    if (!empty($network_interface)) {
-        $network_interface_tx2 = trim(file_get_contents('/sys/class/net/' . $network_interface . '/statistics/tx_bytes'));
-        $network_interface_rx2 = trim(file_get_contents('/sys/class/net/' . $network_interface . '/statistics/rx_bytes'));
+    if ($has_network_interface) {
+        $network_interface_tx2 = (float) trim(file_get_contents($network_stats_dir . 'tx_bytes'));
+        $network_interface_rx2 = (float) trim(file_get_contents($network_stats_dir . 'rx_bytes'));
         /** */
         $bytes_sent = round(($network_interface_tx2 - $network_interface_tx1) / 1024 * 0.0078125, 2);
         $bytes_received = round(($network_interface_rx2 - $network_interface_rx1) / 1024 * 0.0078125, 2);
     }
 
     // CPU usage - segunda muestra
-    $cpu_stat2 = preg_split(
+    $cpu_stat2 = array_pad(preg_split(
         '/\s+/',
-        trim(shell_exec("head -n 1 /proc/stat"))
-    );
+        trim((string) shell_exec("head -n 1 /proc/stat 2>/dev/null"))
+    ), 6, 0);
 
     $cpu_total2 = array_sum(array_slice($cpu_stat2, 1));
     $cpu_idle2 = (int)$cpu_stat2[4] + (int)$cpu_stat2[5];
@@ -460,48 +475,35 @@ function Ea3020592126F8e67C0825492484aEF2($E38668abaa324e464e266fb7b7e784b1, $eb
                 }
                 foreach ($a8df9f055e91a1e9240230b69af85555['channels'] as $channel) {
                     $f3f2a9f7d64ad754f9f888f441df853a = !isset($channel['movie_propeties']) ? A78Bf8D35765Be2408c50712ce7A43ad::CADEb9125B2E81b183688842c5AC3AD7($channel['id']) : $channel['movie_propeties'];
-                    if (empty($channel['stream_source'])) {
-                        if (!($channel['live'] == 0)) {
-                            if (!($bca72c242cf770f855c0eae8936335b7 != 'rtmp' || !array_key_exists($channel['id'], $f53d081795585cc3a4de84113ceb7f31))) {
-                                $e3215fa97db12812ee074d6c110dea4b = array_values(array_keys($f53d081795585cc3a4de84113ceb7f31[$channel['id']]));
-                                if (in_array($a8df9f055e91a1e9240230b69af85555['force_server_id'], $e3215fa97db12812ee074d6c110dea4b)) {
-                                    $e951d0b9610ba3624d06def5a541cb17 = $a8df9f055e91a1e9240230b69af85555['force_server_id'];
-                                }
-                                else if (A78bf8D35765be2408c50712ce7a43ad::$settings['rtmp_random'] == 1) {
-                                    $e951d0b9610ba3624d06def5a541cb17 = $e3215fa97db12812ee074d6c110dea4b[array_rand($e3215fa97db12812ee074d6c110dea4b, 1)];
-                                } else {
-                                    $e951d0b9610ba3624d06def5a541cb17 = $e3215fa97db12812ee074d6c110dea4b[0];
-                                    //D8eee073e74bfe548721215de0794f1c:
-                                    //goto D5534d0f8c77b03d715fa5e23bbc60e3;
-                                }
-                                $e3539ad64f4d9fc6c2e465986c622369 = a78bF8d35765be2408C50712ce7A43Ad::$StreamingServers[$e951d0b9610ba3624d06def5a541cb17]['rtmp_server'] . "{$channel['id']}?username={$a8df9f055e91a1e9240230b69af85555['username']}&password={$a8df9f055e91a1e9240230b69af85555['password']}";
-                                //ee41816f16e629c20c0a6c6dbb25a6ef:
-                                if (!file_exists(TMP_DIR . 'new_rewrite') || $ef5e5003fbec0abe0a64a7638470e9fd != 'ts') {
-                                    $e3539ad64f4d9fc6c2e465986c622369 = $B6e64514a7c403d6db2d2ba8fa6fc2cb . "{$channel['type_output']}/{$a8df9f055e91a1e9240230b69af85555['username']}/{$a8df9f055e91a1e9240230b69af85555['password']}/{$channel['id']}.{$ef5e5003fbec0abe0a64a7638470e9fd}";
-                                } else {
-                                    $e3539ad64f4d9fc6c2e465986c622369 = $B6e64514a7c403d6db2d2ba8fa6fc2cb . "{$a8df9f055e91a1e9240230b69af85555['username']}/{$a8df9f055e91a1e9240230b69af85555['password']}/{$channel['id']}";
-                                }
-                                //D64cf3599b10833c6c93b3ca31445dbf:
-                                $C57b49d586c542242fa9bb22afa04cf8 = $channel['stream_icon'];
-                                //goto e3e241ec61224d5de94e4aa1e2cce96f;
-                                //fb064307667e209892b3b90bfafa89a6:
-                                $e3539ad64f4d9fc6c2e465986c622369 = $B6e64514a7c403d6db2d2ba8fa6fc2cb . "{$channel['type_output']}/{$a8df9f055e91a1e9240230b69af85555['username']}/{$a8df9f055e91a1e9240230b69af85555['password']}/{$channel['id']}." . Dc53aE228dF72D4C140FDa7Fd5E7e0bE($channel['target_container']);
-                                if (!empty($f3f2a9f7d64ad754f9f888f441df853a['movie_image'])) {
-                                    $C57b49d586c542242fa9bb22afa04cf8 = $f3f2a9f7d64ad754f9f888f441df853a['movie_image'];
-                                }
-                                //e3e241ec61224d5de94e4aa1e2cce96f:
-                                //goto fb4674c30653a4af4020247dcb126cc1;
-                                //E8a29af6de3325e1741fe1f32779b576:
-                                $e3539ad64f4d9fc6c2e465986c622369 = str_replace(' ', '%20', json_decode($channel['stream_source'], true)[0]);
-                                $C57b49d586c542242fa9bb22afa04cf8 = !empty($f3f2a9f7d64ad754f9f888f441df853a['movie_image']) ? $f3f2a9f7d64ad754f9f888f441df853a['movie_image'] : $channel['stream_icon'];
-                                //fb4674c30653a4af4020247dcb126cc1:
-                                $aaf6a34b884488dd481a40d77442e482 = $channel['live'] == 1 ? 1 : 4097;
-                                $a98ed0c1a9452fc6117e23a262acc7a9 = !empty($channel['custom_sid']) ? $channel['custom_sid'] : ':0:1:0:0:0:0:0:0:0:';
-                                $d76067cf9572f7a6691c85c12faf2a29 .= str_replace(array($e67cb10c8a14e132feaa115160c239e9, '{ESR_ID}', '{SID}', '{CHANNEL_NAME}', '{CHANNEL_ID}', '{CATEGORY}', '{CHANNEL_ICON}'), array(str_replace($e5cb656483e7536471dc8d1c0bab1ed0, array_map('urlencode', $e5cb656483e7536471dc8d1c0bab1ed0), $e3539ad64f4d9fc6c2e465986c622369), $aaf6a34b884488dd481a40d77442e482, $a98ed0c1a9452fc6117e23a262acc7a9, $channel['stream_display_name'], $channel['channel_id'], $channel['category_name'], $C57b49d586c542242fa9bb22afa04cf8), $ef2191c41d898dd4d2c297b9115d985d['device_conf']) . '
-';
-                            }
+                    if (!empty($channel['stream_source'])) {
+                        $e3539ad64f4d9fc6c2e465986c622369 = str_replace(' ', '%20', json_decode($channel['stream_source'], true)[0]);
+                        $C57b49d586c542242fa9bb22afa04cf8 = !empty($f3f2a9f7d64ad754f9f888f441df853a['movie_image']) ? $f3f2a9f7d64ad754f9f888f441df853a['movie_image'] : $channel['stream_icon'];
+                    } else if ($channel['live'] == 0) {
+                        $e3539ad64f4d9fc6c2e465986c622369 = $B6e64514a7c403d6db2d2ba8fa6fc2cb . "{$channel['type_output']}/{$a8df9f055e91a1e9240230b69af85555['username']}/{$a8df9f055e91a1e9240230b69af85555['password']}/{$channel['id']}." . Dc53aE228dF72D4C140FDa7Fd5E7e0bE($channel['target_container']);
+                        if (!empty($f3f2a9f7d64ad754f9f888f441df853a['movie_image'])) {
+                            $C57b49d586c542242fa9bb22afa04cf8 = $f3f2a9f7d64ad754f9f888f441df853a['movie_image'];
                         }
+                    } else {
+                        if ($bca72c242cf770f855c0eae8936335b7 == 'rtmp' && array_key_exists($channel['id'], $f53d081795585cc3a4de84113ceb7f31)) {
+                            $e3215fa97db12812ee074d6c110dea4b = array_values(array_keys($f53d081795585cc3a4de84113ceb7f31[$channel['id']]));
+                            if (in_array($a8df9f055e91a1e9240230b69af85555['force_server_id'], $e3215fa97db12812ee074d6c110dea4b)) {
+                                $e951d0b9610ba3624d06def5a541cb17 = $a8df9f055e91a1e9240230b69af85555['force_server_id'];
+                            } else if (A78bf8D35765be2408c50712ce7a43ad::$settings['rtmp_random'] == 1) {
+                                $e951d0b9610ba3624d06def5a541cb17 = $e3215fa97db12812ee074d6c110dea4b[array_rand($e3215fa97db12812ee074d6c110dea4b, 1)];
+                            } else {
+                                $e951d0b9610ba3624d06def5a541cb17 = $e3215fa97db12812ee074d6c110dea4b[0];
+                            }
+                            $e3539ad64f4d9fc6c2e465986c622369 = a78bF8d35765be2408C50712ce7A43Ad::$StreamingServers[$e951d0b9610ba3624d06def5a541cb17]['rtmp_server'] . "{$channel['id']}?username={$a8df9f055e91a1e9240230b69af85555['username']}&password={$a8df9f055e91a1e9240230b69af85555['password']}";
+                        } else if (!file_exists(TMP_DIR . 'new_rewrite') || $ef5e5003fbec0abe0a64a7638470e9fd != 'ts') {
+                            $e3539ad64f4d9fc6c2e465986c622369 = $B6e64514a7c403d6db2d2ba8fa6fc2cb . "{$channel['type_output']}/{$a8df9f055e91a1e9240230b69af85555['username']}/{$a8df9f055e91a1e9240230b69af85555['password']}/{$channel['id']}.{$ef5e5003fbec0abe0a64a7638470e9fd}";
+                        } else {
+                            $e3539ad64f4d9fc6c2e465986c622369 = $B6e64514a7c403d6db2d2ba8fa6fc2cb . "{$a8df9f055e91a1e9240230b69af85555['username']}/{$a8df9f055e91a1e9240230b69af85555['password']}/{$channel['id']}";
+                        }
+                        $C57b49d586c542242fa9bb22afa04cf8 = $channel['stream_icon'];
                     }
+                    $aaf6a34b884488dd481a40d77442e482 = $channel['live'] == 1 ? 1 : 4097;
+                    $a98ed0c1a9452fc6117e23a262acc7a9 = !empty($channel['custom_sid']) ? $channel['custom_sid'] : ':0:1:0:0:0:0:0:0:0:';
+                    $d76067cf9572f7a6691c85c12faf2a29 .= str_replace(array($e67cb10c8a14e132feaa115160c239e9, '{ESR_ID}', '{SID}', '{CHANNEL_NAME}', '{CHANNEL_ID}', '{CATEGORY}', '{CHANNEL_ICON}'), array(str_replace($e5cb656483e7536471dc8d1c0bab1ed0, array_map('urlencode', $e5cb656483e7536471dc8d1c0bab1ed0), $e3539ad64f4d9fc6c2e465986c622369), $aaf6a34b884488dd481a40d77442e482, $a98ed0c1a9452fc6117e23a262acc7a9, $channel['stream_display_name'], $channel['channel_id'], $channel['category_name'], $C57b49d586c542242fa9bb22afa04cf8), $ef2191c41d898dd4d2c297b9115d985d['device_conf']) . "\r\n";
                 }
                 $d76067cf9572f7a6691c85c12faf2a29 .= $ef2191c41d898dd4d2c297b9115d985d['device_footer'];
                 $d76067cf9572f7a6691c85c12faf2a29 = trim($d76067cf9572f7a6691c85c12faf2a29);
